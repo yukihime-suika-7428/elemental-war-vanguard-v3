@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>元素战争·锋刃｜WebGL2 3D 选手实景回放 & 建模工坊</title>
+<style>
+:root{
+  --bg:#091120; --panel:#101b2f; --card:#162540; --line:#273c61;
+  --blue:#3cb8ff; --red:#ff636e; --gold:#ffd24d; --ice:#7ee8ff; --mint:#5cf2c8;
+  --text:#ecf3ff; --muted:#8fa6c8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;height:100vh;display:grid;grid-template-rows:64px minmax(0,1fr);overflow:hidden}
+header{display:flex;align-items:center;gap:14px;padding:0 18px;background:#0c1628;border-bottom:1px solid var(--line)}
+.brand b{font-size:19px;letter-spacing:1.2px;color:var(--gold)}
+.brand small{display:block;font-size:11px;color:var(--ice);letter-spacing:.7px}
+.tabs{display:flex;gap:8px;margin-left:10px}
+.tab{padding:8px 15px;border-radius:9px;border:1px solid var(--line);background:#14223a;color:var(--muted);cursor:pointer;font-weight:600;transition:.15s}
+.tab.active{background:linear-gradient(135deg,#1d4e89,#1a335c);border-color:var(--ice);color:#fff}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sandbox-pill{font-size:11px;padding:4px 9px;border-radius:7px;background:#11233f;border:1px solid #2b4a7a;color:var(--mint);font-family:Consolas,monospace}
+.btn{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#172744;color:var(--text);cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--ice);background:#1e3459}
+.btn.gold{background:#3b3015;border-color:var(--gold);color:var(--gold)}
+.view{display:none;height:100%;min-height:0;overflow:hidden}
+.view.active{display:grid}
+
+/* === MODE A: WebGL2 3D LIVE REPLAY === */
+#viewReplay{grid-template-columns:minmax(0,1fr) 356px;grid-template-rows:minmax(0,1fr) 74px}
+#stageWrap{position:relative;overflow:hidden;background:#0a1529;min-height:0}
+#glWorld,#hudWorld{position:absolute;inset:0;width:100%;height:100%;display:block}
+#glWorld{cursor:grab}
+#glWorld:active{cursor:grabbing}
+#hudWorld{pointer-events:none}
+
+.hud-top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:10px;z-index:2}
+.team-pill{background:rgba(9,18,36,0.88);border:1px solid var(--line);border-radius:12px;padding:7px 11px;min-width:252px;backdrop-filter:blur(6px);display:flex;align-items:center;gap:10px;pointer-events:auto}
+.team-pill.blue{border-color:rgba(60,184,255,0.7)}
+.team-pill.red{border-color:rgba(255,99,110,0.7);flex-direction:row-reverse;text-align:right}
+.mini-3d{width:54px;height:54px;border-radius:9px;border:1px solid var(--line);background:#0b1528;flex-shrink:0}
+.team-pill .tmeta{flex:1;min-width:0}
+.team-pill .tname{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-pill.blue .tname{color:var(--blue)}
+.team-pill.red .tname{color:var(--red)}
+.team-pill .tcnt{font-size:21px;font-weight:800;font-family:Consolas,monospace;line-height:1.1}
+.team-pill .tbar{height:6px;border-radius:4px;background:#1e2f4f;margin-top:4px;overflow:hidden}
+.team-pill .tbar i{display:block;height:100%;transition:width .1s}
+.char-sel{margin-top:4px;background:#0f1d35;color:var(--text);border:1px solid var(--line);border-radius:5px;font-size:11px;padding:2px 5px}
+.center-pill{background:rgba(9,18,36,0.9);border:1px solid rgba(255,210,77,0.5);border-radius:12px;padding:7px 16px;text-align:center}
+.center-pill b{font-size:18px;font-family:Consolas,monospace;color:var(--gold)}
+.center-pill small{display:block;color:var(--ice);font-size:11px}
+.cam-bar{position:absolute;bottom:14px;left:14px;display:flex;gap:7px;flex-wrap:wrap;z-index:2}
+.cam-bar .btn{background:rgba(12,24,46,0.88);padding:6px 10px;font-size:12px}
+.cam-bar .btn.on{border-color:var(--gold);color:var(--gold)}
+
+aside.side{grid-row:1 / span 2;grid-column:2;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sec{padding:10px 14px;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 7px 0;font-size:12.5px;color:var(--ice);letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center}
+.roster-row{display:grid;grid-template-columns:46px 1fr 34px 1fr;align-items:center;gap:6px;margin-bottom:4px;font-size:12px}
+.rbar{height:7px;border-radius:4px;background:#1a2944;overflow:hidden;display:flex}
+.rbar.left{justify-content:flex-end}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sbox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.sbox small{display:block;color:var(--muted);font-size:10.5px}
+.sbox b{font-size:14px;font-family:Consolas,monospace}
+
+.side-tabs{display:flex;gap:6px;padding:8px 14px 0 14px}
+.side-tab{flex:1;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:#14223a;color:var(--muted);cursor:pointer;font-size:12px;font-weight:700}
+.side-tab.active{border-color:var(--gold);color:var(--gold);background:#252216}
+.side-scroll{flex:1;overflow-y:auto;padding:8px 14px 12px 14px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.hl-item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.hl-item:hover{border-color:var(--gold)}
+.hl-tag{padding:2px 6px;border-radius:5px;font-weight:700;font-size:11px}
+.draft-row{display:grid;grid-template-columns:42px 36px 1fr;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:11.5px}
+.draft-chip{display:inline-block;padding:1px 6px;border-radius:4px;font-weight:700;font-size:11px;margin-right:4px;color:#0b1322}
+
+.controls{grid-column:1;grid-row:2;background:#0c1629;border-top:1px solid var(--line);padding:8px 18px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.scrub{width:100%;accent-color:var(--gold);cursor:pointer}
+.ctrl-row{display:flex;align-items:center;gap:10px}
+.ctrl-row .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+
+/* === MODE B: WebGL2 3D MODEL STUDIO === */
+#viewModels{grid-template-columns:320px minmax(0,1fr) 330px;height:100%;min-height:0;overflow:hidden}
+.model-list{background:var(--panel);border-right:1px solid var(--line);padding:12px;min-height:0;height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.list-hdr{font-size:11.5px;font-weight:700;color:var(--ice);letter-spacing:.3px;display:flex;justify-content:space-between;align-items:center;white-space:nowrap;gap:6px}
+.char-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.c-btn{text-align:left;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.12s;display:flex;align-items:center;gap:7px}
+.c-btn:hover{border-color:var(--ice)}
+.c-btn.active{border-color:var(--gold);background:linear-gradient(135deg,#243c64,#172744)}
+.c-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,0.45)}
+.c-btn b{font-size:12px;display:block;line-height:1.15}
+.c-btn small{color:var(--muted);font-size:10px;display:block}
+.m-btn{text-align:left;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:.12s}
+.m-btn:hover{border-color:var(--ice)}
+.m-btn.active{border-color:var(--gold);background:linear-gradient(135deg,#21385e,#162642)}
+.m-btn b{font-size:13px;display:block}
+.m-btn small{color:var(--muted);font-size:11px}
+#modelCanvasWrap{position:relative;overflow:hidden;height:100%;min-height:0}
+#glStudio{width:100%;height:100%;display:block;cursor:grab}
+#glStudio:active{cursor:grabbing}
+.model-info{background:var(--panel);border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;height:100%;min-height:0;overflow-y:auto}
+.anim-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.spec-table{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.badge-new{display:inline-block;background:var(--gold);color:#121826;font-size:10px;font-weight:800;padding:1px 5px;border-radius:4px;margin-left:4px}
+.badge-reuse{display:inline-block;background:#1f385c;color:var(--ice);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:4px}
+#stageWrap.clean{position:fixed;inset:0;z-index:1000}
+#stageWrap.clean>:not(#glWorld){display:none}
+@media(max-width:1220px){.sandbox-pill,.hint{display:none}.cam-bar{right:10px}.tabs .tab{font-size:11px;padding:7px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <b>元素战争 · 锋刃</b>
+    <small>WebGL2 实景 3D 选手大战场 · 19 位 AI 专属模型 · 蛇形选人 1-2-2-...-1</small>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tabReplay">WebGL2 3D 实战回放</button>
+    <button class="tab" id="tabModels">19 位选手 & 建筑 3D 工坊</button>
+  </div>
+  <div class="header-right">
+    <span class="sandbox-pill" id="sandboxPill">0.3s 延迟 · 3 线程 · 512 MB</span>
+    <label class="btn" title="载入 C++20 引擎导出的任意回放 JSON">载入回放 JSON<input id="fileInput" type="file" accept=".json" hidden></label>
+  </div>
+</header>
+
+<!-- ================= VIEW 1: WebGL2 3D LIVE REPLAY ================= -->
+<div class="view active" id="viewReplay">
+  <div id="stageWrap">
+    <canvas id="glWorld"></canvas>
+    <canvas id="hudWorld"></canvas>
+    <div class="hud-top">
+      <div class="team-pill blue">
+        <canvas class="mini-3d" id="miniBlue" width="84" height="84"></canvas>
+        <div class="tmeta">
+          <div class="tname" id="blueName">Blue</div>
+          <div class="tcnt" id="blueAlive">50 / 50</div>
+          <div class="tbar"><i id="blueBar" style="width:100%;background:var(--blue)"></i></div>
+          <select class="char-sel" id="blueCharSel" title="切换蓝方选手 3D 模型"></select>
+        </div>
+      </div>
+      <div class="center-pill">
+        <b id="clockText">00.0s</b>
+        <small id="mapLabel">01_rift_ridge · 安全区 R=74</small>
+      </div>
+      <div class="team-pill red">
+        <canvas class="mini-3d" id="miniRed" width="84" height="84"></canvas>
+        <div class="tmeta">
+          <div class="tname" id="redName">Red</div>
+          <div class="tcnt" id="redAlive">50 / 50</div>
+          <div class="tbar"><i id="redBar" style="width:100%;background:var(--red)"></i></div>
+          <select class="char-sel" id="redCharSel" title="切换红方选手 3D 模型"></select>
+        </div>
+      </div>
+    </div>
+    <div class="cam-bar">
+      <button class="btn on" id="camAction">中景交火</button>
+      <button class="btn" id="camClose">近景特写</button>
+      <button class="btn" id="camFollow">跟随前线: 关</button>
+      <button class="btn" id="camIso">全景浮空岛</button>
+      <button class="btn" id="camTop">战术顶视</button>
+      <button class="btn on" id="btnLinks">通信网光束: 开</button>
+      <button class="btn" id="cleanView" title="按 H 或 Esc 恢复，双击画面也可退出">纯净画面 H</button>
+      <button class="btn on" id="btnGearReplay">3D 兵种武装: 开</button>
+    </div>
+  </div>
+
+  <aside class="side">
+    <div class="sec">
+      <h3>蛇形选人最终阵容 (50 vs 50) <span id="firstPickBadge" style="color:var(--gold)">蓝先手</span></h3>
+      <div id="rosterBox"></div>
+    </div>
+    <div class="sec">
+      <h3>全场核心机制统计</h3>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+    <div class="side-tabs">
+      <button class="side-tab" id="stDraft">蛇形选人 (51轮)</button>
+      <button class="side-tab active" id="stHighlights">高光特写跳转 (<span id="hlCount">0</span>)</button>
+    </div>
+    <div class="side-scroll" id="draftList" style="display:none"></div>
+    <div class="side-scroll" id="hlList"></div>
+  </aside>
+
+  <div class="controls">
+    <input class="scrub" id="scrubber" type="range" min="0" max="100" value="0">
+    <div class="ctrl-row">
+      <button class="btn gold" id="btnPlay">暂停</button>
+      <button class="btn" id="btnPrev">← 上帧</button>
+      <button class="btn" id="btnNext">下帧 →</button>
+      <select class="btn" id="selSpeed">
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1.0×</option>
+        <option value="2">2.0×</option>
+        <option value="4">4.0×</option>
+      </select>
+      <span id="frameInfo" style="font-family:Consolas,monospace;color:var(--ice)">Tick 0</span>
+      <span class="hint">左键拖拽平移 · 右键拖拽 360° 环绕/俯仰 · 滚轮拉近特写 · 空格播放/暂停</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= VIEW 2: WebGL2 3D MODEL STUDIO ================= -->
+<div class="view" id="viewModels">
+  <div class="model-list">
+    <div class="list-hdr"><span>AI 选手专属 3D 建模（共 19 位）</span><span style="color:var(--gold)">WebGL2 实时渲染</span></div>
+    <div class="char-grid" id="charGrid"></div>
+    <div class="list-hdr" style="margin-top:2px"><span>兵种武装 & 场景建筑</span></div>
+    <div id="modelList" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
+  <div id="modelCanvasWrap">
+    <canvas id="glStudio"></canvas>
+    <div class="cam-bar">
+      <button class="btn on" id="mTeamBlue">蓝方阵营</button>
+      <button class="btn" id="mTeamRed">红方阵营</button>
+      <button class="btn on" id="mGearToggle">兵种武装: 开</button>
+      <button class="btn on" id="mAutoSpin">自动旋转: 开</button>
+    </div>
+  </div>
+  <div class="model-info" id="modelInfo"></div>
+</div>
+
+<script src="vox_models.js"></script>
+<script src="models3d.js"></script>
+<script src="webgl3d.js"></script>
+<script src="battlefx.js"></script>
+<script src="demo_replay.js"></script>
+<script>
+const M3D = window.ElemModels3D;
+const GL3D = window.ElemGL3D;
+const M4 = GL3D.M4;
+let REPLAY = window.DEMO_REPLAY || null;
+
+// ================= INITIALIZE WebGL2 RENDERERS =================
+const glWorldCanvas = document.getElementById("glWorld");
+const hudCanvas = document.getElementById("hudWorld");
+const hudCtx = hudCanvas.getContext("2d");
+const worldGL = new GL3D.ElemGLRenderer(glWorldCanvas);
+
+const glStudioCanvas = document.getElementById("glStudio");
+const studioGL = new GL3D.ElemGLRenderer(glStudioCanvas);
+
+const miniBlueCtx = document.getElementById("miniBlue").getContext("2d");
+const miniRedCtx  = document.getElementById("miniRed").getContext("2d");
+
+// ================= TAB SWITCHING =================
+let activeTab = "replay";
+document.getElementById("tabReplay").onclick = () => switchTab("replay");
+document.getElementById("tabModels").onclick = () => switchTab("models");
+function switchTab(t) {
+  activeTab = t;
+  document.getElementById("tabReplay").classList.toggle("active", t === "replay");
+  document.getElementById("tabModels").classList.toggle("active", t === "models");
+  document.getElementById("viewReplay").classList.toggle("active", t === "replay");
+  document.getElementById("viewModels").classList.toggle("active", t === "models");
+  resizeAll();
+}
+
+document.getElementById("stDraft").onclick = () => {
+  document.getElementById("stDraft").classList.add("active");
+  document.getElementById("stHighlights").classList.remove("active");
+  document.getElementById("draftList").style.display = "flex";
+  document.getElementById("hlList").style.display = "none";
+};
+document.getElementById("stHighlights").onclick = () => {
+  document.getElementById("stHighlights").classList.add("active");
+  document.getElementById("stDraft").classList.remove("active");
+  document.getElementById("hlList").style.display = "flex";
+  document.getElementById("draftList").style.display = "none";
+};
+
+// Populate Blue & Red AI character selectors
+const blueCharSel = document.getElementById("blueCharSel");
+const redCharSel  = document.getElementById("redCharSel");
+M3D.CHAR_CATALOG.forEach(c => {
+  const o1 = document.createElement("option"); o1.value = c.id; o1.textContent = `${c.id} · ${c.cn}`; blueCharSel.appendChild(o1);
+  const o2 = document.createElement("option"); o2.value = c.id; o2.textContent = `${c.id} · ${c.cn}`; redCharSel.appendChild(o2);
+});
+let blueCharId = "Helium", redCharId = "Astra";
+blueCharSel.value = blueCharId; redCharSel.value = redCharId;
+blueCharSel.onchange = () => { blueCharId = blueCharSel.value; };
+redCharSel.onchange  = () => { redCharId  = redCharSel.value; };
+
+// ================= 3D REPLAY STATE & SMOOTH CAMERA =================
+let curFrame = 0, frameFrac = 0, playing = true, speed = 1.0, lastTs = performance.now();
+let showLinks = true, showGearReplay = true, followFrontline = false;
+let unitMeta = {};
+let tracks=[];
+// True 3D Orbital Camera targeting (tx, 0, tz) in world space (Map X=0..120, Map Y->Z=0..80)
+const cam = { tx: 60, tz: 40, yaw: 0.0, pitch: 0.72, dist: 58.0 };
+const camGoal = { tx: 60, tz: 40, yaw: 0.0, pitch: 0.72, dist: 58.0 };
+
+function loadReplay(data) {
+  // The exporter can write the ending snapshot twice. Keep only one on
+  // the viewer timeline, without changing the original match data.
+  const frames=data.frames;
+  if(frames.length>1 && frames.at(-1).t===frames.at(-2).t){
+    data={...data,frames:frames.slice(0,-1)};
+  }
+  REPLAY = data;
+  unitMeta = {};
+  for (const [id, team, cls, mhp] of data.units) unitMeta[id] = { team, cls, mhp };
+  tracks=BattleFX.prepare(data,unitMeta);
+  const centers=[0,1].map(team=>{
+    const u=data.frames[0].u.filter(x=>unitMeta[x[0]].team===team);
+    if(!u.length)return null;
+    return [1,2].map(k=>u.reduce((s,x)=>s+x[k],0)/u.length);
+  });
+  worldGL.buildArenaMesh(data.grid,data.meta.map_id||0,data.meta.seed??42,centers);
+
+  curFrame = 0; frameFrac = 0; playing = true;
+  
+  document.getElementById("blueName").textContent = data.meta.blue;
+  document.getElementById("redName").textContent  = data.meta.red;
+  blueCharId = (data.meta.blue_char && M3D.CHAR_MAP[data.meta.blue_char]) ? data.meta.blue_char : M3D.matchCharByName(data.meta.blue, "Helium");
+  redCharId  = (data.meta.red_char  && M3D.CHAR_MAP[data.meta.red_char])  ? data.meta.red_char  : M3D.matchCharByName(data.meta.red, "Astra");
+  blueCharSel.value = blueCharId;
+  redCharSel.value  = redCharId;
+  document.getElementById("scrubber").max = Math.max(0, data.frames.length - 1);
+  document.getElementById("btnPlay").textContent = "暂停";
+
+  // Start with both deployments in view, even when a hidden map swaps spawn sides.
+  setCameraPreset("iso");
+  Object.assign(cam,camGoal);
+
+  const fp = data.meta.first_pick || 0;
+  document.getElementById("firstPickBadge").textContent = (fp === 0 ? "蓝先手" : "红先手") + " · 1-2-2-..-1";
+  if (data.meta.max_threads && data.meta.memory_limit_mb) {
+    const dly = data.meta.obs_delay_ticks ? `${(data.meta.obs_delay_ticks * 0.1).toFixed(1)}s 延迟 · ` : "";
+    document.getElementById("sandboxPill").textContent = `${dly}${data.meta.max_threads} 线程 · ${data.meta.memory_limit_mb} MB`;
+  }
+
+  // Final roster bars
+  const rb = data.meta.rosters[0], rr = data.meta.rosters[1];
+  const rBox = document.getElementById("rosterBox");
+  rBox.innerHTML = "";
+  M3D.CLASS_META.forEach((cm, i) => {
+    const row = document.createElement("div");
+    row.className = "roster-row";
+    row.innerHTML = `
+      <span style="color:${cm.accent};font-weight:700">${cm.cn}</span>
+      <div class="rbar left"><i style="width:${(rb[i]/50)*100}%;background:var(--blue)"></i></div>
+      <span style="text-align:center;font-family:Consolas;font-size:11px">${rb[i]}:${rr[i]}</span>
+      <div class="rbar"><i style="width:${(rr[i]/50)*100}%;background:var(--red)"></i></div>`;
+    rBox.appendChild(row);
+  });
+
+  // Match stats
+  const m = data.meta;
+  document.getElementById("statGrid").innerHTML = `
+    <div class="sbox"><small>击落人数</small><b><span style="color:var(--blue)">${m.cliff_kills[0]}</span> : <span style="color:var(--red)">${m.cliff_kills[1]}</span></b></div>
+    <div class="sbox"><small>2.0× 融化触发</small><b><span style="color:var(--blue)">${m.melts[0]}</span> : <span style="color:var(--red)">${m.melts[1]}</span></b></div>
+    <div class="sbox"><small>近战位移次数</small><b><span style="color:var(--blue)">${m.dashes[0]}</span> : <span style="color:var(--red)">${m.dashes[1]}</span></b></div>
+    <div class="sbox"><small>定向推人次数</small><b><span style="color:var(--blue)">${m.pushes[0]}</span> : <span style="color:var(--red)">${m.pushes[1]}</span></b></div>`;
+
+  // 51-turn Snake Draft log
+  const dlBox = document.getElementById("draftList");
+  dlBox.innerHTML = "";
+  const draft = data.draft || [];
+  document.getElementById("stDraft").textContent = `蛇形选人 (${draft.length}轮)`;
+  for (const [turn, team, picks] of draft) {
+    const row = document.createElement("div");
+    row.className = "draft-row";
+    const chips = picks.map(c => {
+      const cm = M3D.CLASS_META[c] || M3D.CLASS_META[0];
+      return `<span class="draft-chip" style="background:${cm.accent}">${cm.cn}</span>`;
+    }).join("");
+    row.innerHTML = `
+      <span style="font-family:Consolas;color:var(--muted)">#${String(turn+1).padStart(2,"0")}</span>
+      <span style="font-weight:800;color:${team===0?'var(--blue)':'var(--red)'}">${team===0?'蓝':'红'}+${picks.length}</span>
+      <div>${chips}</div>`;
+    dlBox.appendChild(row);
+  }
+
+  // Highlights (click jumps straight into close-up 3D action!)
+  const hlList = document.getElementById("hlList");
+  hlList.innerHTML = "";
+  const hls = [...(data.highlights || [])];
+  // Add one showcase for each weapon so a viewer can find the effects quickly.
+  const clips=[];
+  for(const event of ["fire_shot","ice_hit","water_spray","melee_hit"]){
+    let best=null,score=-1;
+    for(const f of data.frames)for(const [type,team,x,y,tx,ty] of f.ev||[]){
+      if(type!==event)continue;
+      const flight=type==="fire_shot"||type==="water_spray";
+      const merit=type==="fire_shot"?Math.hypot(tx-x,ty-y)+f.pr.filter(q=>q[1]===2).length:1;
+      if(merit>score){
+        best={type,t:f.t,team,x:flight?x+(tx-x)*.35:x,y:flight?y+(ty-y)*.35:y};
+        score=merit;
+      }
+    }
+    if(best)clips.push(best);
+  }
+  hls.unshift(...clips);
+  document.getElementById("hlCount").textContent = Math.min(45,hls.length);
+  const labelMap = {
+    fire_shot: ["火羽连射","#ffb353","#441c12"],
+    ice_hit: ["冰晶坠击","#98ebff","#123154"],
+    water_spray: ["水幕喷发","#64dfff","#0d3353"],
+    melee_hit: ["长戟横扫","#ffe085","#42280d"],
+    cliff_kill: ["崖边回放", "#ff636e", "#2b0c12"],
+    melt:       ["2.0×融化", "#ffd24d", "#332609"],
+    push:       ["群体推击", "#ff9e40", "#2f1b08"],
+    tower_kill: ["拆毁信号塔", "#5cf2c8", "#0c2b24"],
+    net_break:  ["通信断网!", "#c58eff", "#241238"],
+  };
+  for (const h of hls.slice(0, 45)) {
+    const [lbl, fg, bg] = labelMap[h.type] || [h.type, "#fff", "#223"];
+    const div = document.createElement("div");
+    div.className = "hl-item";
+    div.innerHTML = `<span class="hl-tag" style="color:${fg};background:${bg}">${lbl}</span>
+      <span style="color:${h.team===0?'var(--blue)':'var(--red)'}">${h.team===0?'蓝方':'红方'}</span>
+      <span style="font-family:Consolas;color:var(--muted)">${(h.t/10).toFixed(1)}s</span>`;
+    div.onclick = () => {
+      let fi = data.frames.findIndex(f => f.t >= Math.max(0, h.t - 6));
+      if (fi >= 0) { curFrame = fi; frameFrac = 0;  }
+      followFrontline = false;
+      updateCamButtons("");
+      camGoal.tx = h.x; camGoal.tz = h.y;
+      camGoal.dist = 24.0; camGoal.pitch = 0.56;
+      if(h.type==="cliff_kill" || clips.includes(h)){
+        camGoal.yaw=0;
+        if(h.type==="cliff_kill"){
+          const fall=tracks.find((q,i)=>data.frames[i].t===h.t)?.falls.find(f=>Math.hypot(f.ex-h.x,f.ez-h.y)<.1);
+          if(fall){
+            camGoal.yaw=Math.atan2(fall.dx,fall.dz)+.95;
+            camGoal.dist=18;camGoal.pitch=.71;
+          }
+        }
+        Object.assign(cam,camGoal);
+        playing=true; document.getElementById("btnPlay").textContent="暂停";
+      }
+    };
+    hlList.appendChild(div);
+  }
+}
+
+function updateCamButtons(activeId) {
+  for (const id of ["camAction", "camClose", "camIso", "camTop"]) {
+    document.getElementById(id).classList.toggle("on", id === activeId);
+  }
+  const fb = document.getElementById("camFollow");
+  fb.classList.toggle("on", followFrontline);
+  fb.textContent = "跟随前线: " + (followFrontline ? "开" : "关");
+}
+
+function setCameraPreset(mode) {
+  followFrontline = false;
+  if (mode === "action") {
+    camGoal.tx = 60; camGoal.tz = 40; camGoal.yaw = 0.0; camGoal.pitch = 0.66; camGoal.dist = 52.0;
+    updateCamButtons("camAction");
+  } else if (mode === "close") {
+    camGoal.pitch = 0.46; camGoal.dist = 22.0;
+    // Center on densest live combat cluster!
+    if (REPLAY && REPLAY.frames[curFrame]?.u?.length) {
+      let bx = 0, bz = 0, bc = 0, rx = 0, rz = 0, rc = 0;
+      for (const u of REPLAY.frames[curFrame].u) {
+        const m = unitMeta[u[0]];
+        if (!m) continue;
+        if (m.team === 0) { bx += u[1]; bz += u[2]; bc++; } else { rx += u[1]; rz += u[2]; rc++; }
+      }
+      if (bc && rc) { camGoal.tx = (bx/bc + rx/rc)*0.5; camGoal.tz = (bz/bc + rz/rc)*0.5; }
+    }
+    updateCamButtons("camClose");
+  } else if (mode === "iso") {
+    camGoal.tx = 60; camGoal.tz = 40; camGoal.yaw = 0.075; camGoal.pitch = 0.98; camGoal.dist = Math.max(144, 232 * glWorldCanvas.height / Math.max(1,glWorldCanvas.width));
+    updateCamButtons("camIso");
+  } else if (mode === "top") {
+    camGoal.tx = 60; camGoal.tz = 40; camGoal.yaw = 0.0; camGoal.pitch = 1.46; camGoal.dist = Math.max(139,207*glWorldCanvas.height/Math.max(1,glWorldCanvas.width));
+    updateCamButtons("camTop");
+  }
+}
+
+document.getElementById("camAction").onclick = () => setCameraPreset("action");
+document.getElementById("camClose").onclick  = () => setCameraPreset("close");
+document.getElementById("camIso").onclick    = () => setCameraPreset("iso");
+document.getElementById("camTop").onclick    = () => setCameraPreset("top");
+document.getElementById("camFollow").onclick = () => {
+  followFrontline = !followFrontline;
+  if (followFrontline) { camGoal.dist = 25.0; camGoal.pitch = 0.48; }
+  updateCamButtons("");
+};
+document.getElementById("btnLinks").onclick = e => { showLinks = !showLinks; e.target.classList.toggle("on", showLinks); e.target.textContent = "通信网光束: " + (showLinks ? "开" : "关"); };
+document.getElementById("btnGearReplay").onclick = e => { showGearReplay = !showGearReplay; e.target.classList.toggle("on", showGearReplay); e.target.textContent = "3D 兵种武装: " + (showGearReplay ? "开" : "关"); };
+
+let lastMiniRender = 0;
+function renderReplay3D(nowSec, dt, tail=0) {
+  if (!REPLAY || !worldGL.gl) return;
+  const frIdx = Math.min(curFrame, REPLAY.frames.length - 1);
+  const nxtIdx = Math.min(curFrame + 1, REPLAY.frames.length - 1);
+  const fr = REPLAY.frames[frIdx];
+  const nxt = REPLAY.frames[nxtIdx];
+  const a=frameFrac, delta=fr===nxt?0:Math.max(1,nxt.t-fr.t);
+  const frame=tracks[frIdx], vfxPulses=frame.pulses;
+  const uiTime=nowSec;
+  nowSec=(fr.t+a*delta)/10+tail; // freeze and rewind all actions with the playhead
+
+  // Update mini 3D portraits in HUD (~12 FPS) facing each other!
+  if (!stage.classList.contains("clean") && uiTime - lastMiniRender > 0.085) {
+    lastMiniRender = uiTime;
+    const fb = M3D.buildCharacterMesh(1, 0, "idle", nowSec, blueCharId, false);
+    M3D.renderTurntable(miniBlueCtx, 84, 84, fb, -1.25 + Math.sin(nowSec * 0.9) * 0.25, 0.22, 3.55, nowSec, { compact: true, bg0: "#143058", bg1: "#081224", targetZ: 1.05 });
+    const fr_ = M3D.buildCharacterMesh(1, 1, "idle", nowSec, redCharId, false);
+    M3D.renderTurntable(miniRedCtx, 84, 84, fr_, -1.85 + Math.sin(nowSec * 0.9 + 1) * 0.25, 0.22, 3.55, nowSec, { compact: true, bg0: "#4d1b2c", bg1: "#180a12", targetZ: 1.05 });
+  }
+
+  // Build next-frame unit lookup for buttery-smooth 60 FPS position interpolation!
+  const nxtMap = new Map();
+  for (const u of nxt.u) nxtMap.set(u[0], u);
+
+  // Optional dynamic frontline follower (tracks center of closest Blue-Red engagement!)
+  if (followFrontline && fr.u.length > 0) {
+    let bestD2 = 1e9, bestX = camGoal.tx, bestZ = camGoal.tz;
+    const blues = [], reds = [];
+    for (const u of fr.u) {
+      const m = unitMeta[u[0]];
+      if (!m) continue;
+      if (m.team === 0) blues.push(u); else reds.push(u);
+    }
+    for (let i = 0; i < blues.length; i += 2) {
+      for (let j = 0; j < reds.length; j += 2) {
+        const dx = blues[i][1] - reds[j][1], dz = blues[i][2] - reds[j][2];
+        const d2 = dx*dx + dz*dz;
+        if (d2 < bestD2) { bestD2 = d2; bestX = (blues[i][1] + reds[j][1]) * 0.5; bestZ = (blues[i][2] + reds[j][2]) * 0.5; }
+      }
+    }
+    camGoal.tx = bestX; camGoal.tz = bestZ;
+  }
+
+  // Smooth exponential camera damping
+  const k = 1 - Math.exp(-dt * 7.5);
+  cam.tx    += (camGoal.tx    - cam.tx)    * k;
+  cam.tz    += (camGoal.tz    - cam.tz)    * k;
+  cam.yaw   += (camGoal.yaw   - cam.yaw)   * k;
+  cam.pitch += (camGoal.pitch - cam.pitch) * k;
+  cam.dist  += (camGoal.dist  - cam.dist)  * k;
+
+  const W = glWorldCanvas.width, H = glWorldCanvas.height;
+  const asp = Math.max(0.5, W / Math.max(1, H));
+  const eye = [
+    cam.tx + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+    Math.sin(cam.pitch) * cam.dist + 1.2,
+    cam.tz + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist
+  ];
+  const view = M4.lookAt(eye, [cam.tx, 0.8, cam.tz], [0, 1, 0]);
+  const proj = M4.persp(0.66, asp, 0.8, 360.0);
+  const vp = M4.mul(proj, view);
+
+  // Per-map twilight/alpine sky & fog tones
+  const bgThemes = [
+    { bg: [0.06, 0.13, 0.24], fog: [0.08, 0.16, 0.29], sun: [0.55, 0.92, 0.42] },
+    { bg: [0.10, 0.11, 0.22], fog: [0.13, 0.14, 0.26], sun: [0.68, 0.85, 0.35] },
+    { bg: [0.05, 0.11, 0.23], fog: [0.07, 0.15, 0.30], sun: [0.45, 0.94, 0.50] },
+  ];
+  const th = bgThemes[(REPLAY.meta.map_id || 0) % 3];
+  worldGL.beginFrame(vp, eye, th.sun, th.fog, [cam.dist * 1.15, 175.0], th.bg);
+
+  // 1. Draw Sculpted Floating Sky-Island Canyon Arena Diorama!
+  worldGL.draw(worldGL.arenaMesh, M4.ident());
+
+  // Draw Shrinking Storm Safe-Zone Energy Ring in 3D!
+  const [zcx, zcy] = REPLAY.meta.zc;
+  {
+    const segs = 48;
+    const zCol = fr.t >= 500 ? [1.0, 0.36, 0.66] : [0.42, 0.82, 1.0];
+    const zAlpha = fr.t >= 500 ? 0.78 : 0.32;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 0.72) / segs) * Math.PI * 2;
+      worldGL.drawBeam(
+        zcx + Math.cos(a0) * fr.zr, 0.35, zcy + Math.sin(a0) * fr.zr,
+        zcx + Math.cos(a1) * fr.zr, 0.35, zcy + Math.sin(a1) * fr.zr,
+        fr.t >= 500 ? 0.22 : 0.12, zCol, zAlpha, 0.95
+      );
+    }
+  }
+
+  // 5. Draw ALL 100 LIVE AI CONTESTANTS as Real Articulated 3D Voxel Models + 3D Class Gear!
+  let ab = 0, ar = 0;
+  const hudUnits = [];
+
+  for (const u of fr.u) {
+    const [id, x, y, hp, fx, fy, aura, status, anim, recast] = u;
+    const meta = unitMeta[id];
+    if (!meta) continue;
+    if (meta.team === 0) ab++; else ar++;
+
+    const nu = nxtMap.get(id);
+    let ix = x, iz = y;
+    let moved = false;
+    if (nu) {
+      const dx = nu[1] - x, dz = nu[2] - y;
+      const d = Math.hypot(dx, dz);
+      // Only interpolate normal movement (don't blur across instant dashes — dash gets afterimages!)
+      if (d > 0.02 && d < 3.5) {
+        ix = x + dx * a; iz = y + dz * a; moved = true;
+      } else if (d >= 3.5) {
+        ix = x + dx * Math.min(1, a * 1.4); iz = y + dz * Math.min(1, a * 1.4);
+      }
+    }
+    const pose=frame.poses.get(id);
+    const attackPhase=pose?Math.min(1,(10*nowSec-pose.tick)/3):1;
+    const yaw = pose?Math.atan2(pose.fx,pose.fz):Math.atan2(fx,fy); // VOX faces +Z; map (fx, fy) -> world (X, Z) => atan2(fx, fy)!
+    const effAnim = status === 1 ? 7 : pose?pose.anim:(anim !== 0 ? anim : (moved ? 1 : 0));
+    const charName = meta.team === 0 ? blueCharId : redCharId;
+
+    // Retain the recorded world position even when the model is off-screen.
+    const visible=M4.project(vp,ix,1,iz,W,H);
+    if (!visible)continue;
+    const pad=H*5/visible[2];
+    if(visible[0]<-pad||visible[0]>W+pad||visible[1]<-pad||visible[1]>H+pad)continue;
+    worldGL.drawContestant(charName, meta.cls, meta.team, ix, 0, iz, yaw, effAnim, nowSec, 1.95, {
+      withGear: showGearReplay, attackPhase,
+      recast: recast === 1,
+      phaseOffset: id * 0.37,
+    });
+    hudUnits.push({ id, x: ix, z: iz, hp, mhp: meta.mhp, team: meta.team, cls: meta.cls, aura });
+  }
+
+  BattleFX.drawFalls(worldGL,frame,nowSec,blueCharId,redCharId,showGearReplay);
+
+  // 5b. Draw Deployed 3D Water Sprayer Devices (arming 0.5s with hidden direction!)
+  if (fr.sp) {
+    for (const sp of fr.sp) {
+      const [spId, spTeam, spx, spy, spdx, spdy, spFuse] = sp;
+      worldGL.drawWaterSprayer(spTeam, spx, 0, spy, spdx, spdy, Math.max(0,spFuse-a*delta), nowSec);
+    }
+  }
+
+  worldGL.gl.depthMask(false);
+  // Draw Upgraded 3D Watchtowers & Scout Temp Relay Towers!
+  const twMap = {};
+  for (const tw of fr.tw) {
+    twMap[tw[0]] = tw;
+    const [id, isWt, owner, x, y, hp, capTeam, capTicks] = tw;
+    const h=worldGL.towerY(isWt===1,x,y,nowSec);
+    const pt=M4.project(vp,x,h,y,W,H);
+    let fade=1;
+    if(pt){
+      const pixels=H/(.685*pt[2]);
+      for(const u of hudUnits){
+        const q=M4.project(vp,u.x,1.15,u.z,W,H);
+        if(!q || q[2]<pt[2]-1.1)continue;
+        const d=Math.hypot(q[0]-pt[0],q[1]-pt[1])/pixels;
+        fade=Math.min(fade,Math.max(.19,(d-(isWt?1.46:1.08))/.94));
+      }
+    }
+    worldGL.drawBuilding(isWt===1,owner,x,0,y,nowSec,1,capTeam,capTicks,fade);
+  }
+
+  // Draw 3D Communication Relay Energy Beams + Traveling Signal Pulses!
+  if (showLinks) {
+    for (let team = 0; team < 2; team++) {
+      const col = GL3D.TEAM_RGB[team].glow;
+      for (const [aId, bId] of fr.lk[team]) {
+        const ta = twMap[aId], tb = twMap[bId];
+        if (!ta || !tb) continue;
+        const anchor=t=>worldGL.towerY(t[1]===1,t[3],t[4],nowSec)+(t[1] ? .24 : .146);
+        const ya=anchor(ta),yb=anchor(tb);
+        worldGL.drawBeam(ta[3], ya, ta[4], tb[3], yb, tb[4], .065,col,.39,.55);
+        // Animated traveling signal crystal pulse along the beam!
+        const p = (nowSec * 0.85 + (aId + bId) * 0.17) % 1;
+        const px = ta[3] + (tb[3] - ta[3]) * p, py = ya + (yb - ya) * p, pz = ta[4] + (tb[4] - ta[4]) * p;
+        let pm = M4.translate(M4.ident(), px, py, pz);
+        pm = M4.scale(pm, .22,.22,.22);
+        worldGL.draw(worldGL.mCrystal, pm, [1, 1, 1, 0.95], 1.0, 0.95);
+      }
+    }
+  }
+
+  BattleFX.projectiles(worldGL,frame,tracks[nxtIdx],fr,delta,a,nowSec);
+
+  // 7. Draw Lasting 3D Combat VFX (Dash Trails + Afterimages, Push Cones, Water Spray, Melt Explosions)
+  for (let i = vfxPulses.length - 1; i >= 0; i--) {
+    const v = vfxPulses[i];
+    const age = nowSec - v.born;
+    if (age > v.life || age<0) continue;
+    const kFade = 1.0 - age / v.life;
+    const prog = age / v.life;
+
+    if (v.et === "dash") {
+      const c = v.team === 0 ? [0.32, 0.92, 1.0] : [1.0, 0.54, 0.45];
+      worldGL.drawBeam(v.x1, 0.95, v.y1, v.x2, 0.95, v.y2, 0.15 * kFade, c, 0.64 * kFade, 1.0);
+      // Translucent glowing 3D afterimage ghost along dash path!
+      const gx = v.x1 + (v.x2 - v.x1) * 0.45, gz = v.y1 + (v.y2 - v.y1) * 0.45;
+      const dyaw = Math.atan2(v.x2 - v.x1, v.y2 - v.y1);
+      worldGL.drawContestant(v.team === 0 ? blueCharId : redCharId, 1, v.team, gx, 0.1, gz, dyaw, 4, nowSec, 1.9, {
+        withGear: false, skipRing: true, alpha: 0.36 * kFade, tint: [c[0], c[1], c[2], 0.72]
+      });
+    } else if (v.et === "push") {
+      const pyaw = Math.atan2(v.x2 - v.x1, v.y2 - v.y1);
+      let pm = M4.translate(M4.ident(), v.x1, 0.55, v.y1);
+      pm = M4.rotY(pm, pyaw);
+      const r = 1.3 + (1-kFade*kFade) * 2.5;
+      pm = M4.scale(pm, r, 1.4, r);
+      worldGL.draw(worldGL.mPushFan, pm, [1.0, 0.84, 0.26, 1.0], 1.0, 0.36 * kFade);
+    } else if (v.et === "melt" || v.et === "rmelt" || v.et === "vap") {
+      const col = v.et !== "vap" ? [1.0, 0.72, 0.18, 1.0] : [0.58, 0.94, 1.0, 1.0];
+      let em = M4.translate(M4.ident(), v.x1, 1.2 + prog * 1.4, v.y1);
+      em = M4.rotY(em, nowSec * 5);
+      const s = 0.7 + prog * 1.9;
+      em = M4.scale(em, s, s, s);
+      worldGL.draw(worldGL.mCrystal, em, col, 1.0, 0.65 * kFade);
+    } else BattleFX.impact(worldGL,v,prog,nowSec);
+  }
+
+  // 8. Ambient Drifting Elemental Motes across Sky-Island!
+  worldGL.drawAmbientParticles(nowSec);
+  worldGL.gl.depthMask(true);
+
+  // ================= 2D CRISP HUD OVERLAY (HP bars, Elemental Icons) =================
+  hudCtx.clearRect(0, 0, W, H);
+  // Draw unit HP bars & elemental status icons cleanly above 3D characters
+  const showDetailBars = cam.dist < 78;
+  for (const u of hudUnits) {
+    if (!showDetailBars && u.aura === 0) continue;
+    const p = M4.project(vp, u.x, 2.45, u.z, W, H);
+    if (!p || p[0] < -30 || p[0] > W + 30 || p[1] < -30 || p[1] > H + 30) continue;
+    const sc = Math.max(0.55, Math.min(1.5, 42 / p[2]));
+    if (showDetailBars && u.hp < u.mhp) {
+      const bw = 24 * sc, bh = Math.max(2.5, 3.2 * sc);
+      hudCtx.fillStyle = "rgba(6,12,24,0.82)";
+      hudCtx.fillRect(p[0] - bw*0.5, p[1], bw, bh);
+      hudCtx.fillStyle = u.team === 0 ? "#4ec8ff" : "#ff6b78";
+      hudCtx.fillRect(p[0] - bw*0.5, p[1], bw * Math.max(0, u.hp / u.mhp), bh);
+    }
+    if (u.aura > 0) {
+      const cols = ["", "#ff7838", "#7ee8ff", "#38a6ff"];
+      hudCtx.fillStyle = cols[u.aura];
+      hudCtx.beginPath();
+      hudCtx.arc(p[0], p[1] - 5 * sc, 3.4 * sc, 0, Math.PI * 2);
+      hudCtx.fill();
+    }
+  }
+  // Update DOM HUD counters
+  document.getElementById("blueAlive").textContent = `${ab} / 50`;
+  document.getElementById("redAlive").textContent  = `${ar} / 50`;
+  document.getElementById("blueBar").style.width = `${(ab / 50) * 100}%`;
+  document.getElementById("redBar").style.width  = `${(ar / 50) * 100}%`;
+  document.getElementById("clockText").textContent = `${(fr.t / 10).toFixed(1)}s`;
+  document.getElementById("mapLabel").textContent  = `${REPLAY.meta.map_name} · 安全区 R=${fr.zr.toFixed(0)}`;
+  document.getElementById("frameInfo").textContent = `Tick ${fr.t} (${frIdx+1}/${REPLAY.frames.length})`;
+  document.getElementById("scrubber").value = frIdx;
+}
+
+// Mouse pan / 360° orbit / zoom for WebGL2 3D Battlefield & Studio
+let dragBtn = -1, lx = 0, ly = 0, mDrag = false;
+glWorldCanvas.oncontextmenu = e => e.preventDefault();
+glWorldCanvas.onmousedown = e => { dragBtn = e.button; lx = e.clientX; ly = e.clientY; followFrontline = false; updateCamButtons(""); };
+window.onmouseup = () => { dragBtn = -1; mDrag = false; };
+window.onmousemove = e => {
+  const dx = e.clientX - lx, dy = e.clientY - ly;
+  lx = e.clientX; ly = e.clientY;
+  if (dragBtn === 0) {
+    const panSpd = camGoal.dist * 0.0018;
+    const cy = Math.cos(camGoal.yaw), sy = Math.sin(camGoal.yaw);
+    camGoal.tx = Math.max(2, Math.min(118, camGoal.tx + (-dx * cy - dy * sy) * panSpd));
+    camGoal.tz = Math.max(2, Math.min(78,  camGoal.tz + ( dx * sy - dy * cy) * panSpd));
+  } else if (dragBtn === 2) {
+    camGoal.yaw   -= dx * 0.007;
+    camGoal.pitch  = Math.max(0.24, Math.min(1.48, camGoal.pitch + dy * 0.006));
+  }
+  if (mDrag) {
+    mYaw   -= dx * 0.011;
+    mPitch  = Math.max(0.05, Math.min(1.15, mPitch + dy * 0.008));
+  }
+};
+glWorldCanvas.onwheel = e => {
+  e.preventDefault();
+  camGoal.dist = Math.max(12, Math.min(220, camGoal.dist * (e.deltaY < 0 ? 0.88 : 1.13)));
+};
+
+document.getElementById("btnPlay").onclick = () => { playing = !playing; document.getElementById("btnPlay").textContent = playing ? "暂停" : "播放"; };
+document.getElementById("btnPrev").onclick = () => { playing = false; document.getElementById("btnPlay").textContent="播放"; curFrame = Math.max(0, curFrame - 1); frameFrac = 0; };
+document.getElementById("btnNext").onclick = () => { playing = false; document.getElementById("btnPlay").textContent="播放"; curFrame = Math.min(REPLAY.frames.length - 1, curFrame + 1); frameFrac = 0; };
+document.getElementById("scrubber").oninput = e => { playing = false; document.getElementById("btnPlay").textContent="播放"; curFrame = parseInt(e.target.value, 10); frameFrac = 0;  };
+document.getElementById("selSpeed").onchange = e => { speed = parseFloat(e.target.value); };
+document.getElementById("fileInput").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader(); rd.onload = () => loadReplay(JSON.parse(rd.result)); rd.readAsText(f);
+};
+const stage=document.getElementById("stageWrap");
+function toggleClean(){
+  stage.classList.toggle("clean");
+  resizeAll();
+}
+document.getElementById("cleanView").onclick=toggleClean;
+glWorldCanvas.ondblclick=()=>{if(stage.classList.contains("clean"))toggleClean()};
+window.addEventListener("keydown", e => {
+  if(activeTab==="replay"&&!e.repeat&&(e.code==="KeyH"||e.code==="Escape"&&stage.classList.contains("clean")))toggleClean();
+  if (e.code === "Space" && activeTab === "replay") { e.preventDefault(); document.getElementById("btnPlay").click(); }
+});
+
+// ================= WebGL2 3D MODEL STUDIO (19 AI Contestants + Buildings!) =================
+const SHOWCASE_ITEMS = [
+  { kind: "char", cls: 1, title: "近战兵 · 破阵锋卫", sub: "双联推进翼 + 力场盾 + 等离子长戟", tag: "NEW" },
+  { kind: "char", cls: 0, title: "哨兵 · 侦察通信官", sub: "高频中继天线 + 轻弩 + 全息建塔" },
+  { kind: "char", cls: 2, title: "火攻兵 · 蓄力炎弓", sub: "拉弓蓄力 · 火羽箭与余烬拖尾" },
+  { kind: "char", cls: 3, title: "冰投手 · 霜冻炮手", sub: "冰晶肩刺 + 悬浮旋转巨冰" },
+  { kind: "char", cls: 4, title: "喷水兵 · 高压水卫", sub: "双联高压水罐 + 立体水柱喷枪" },
+  { kind: "prop", prop: "watchtower", title: "中立高地瞭望塔", sub: "浮空晶核 · 双轨星环与占领刻度" },
+  { kind: "prop", prop: "temptower",  title: "哨兵临时信号塔", sub: "悬浮中继器 · 旋转双翼雷达" },
+  { kind: "prop", prop: "terrain",    title: "岩壁与深渊悬崖模块", sub: "多层玄武岩壁 + 悬崖警示边 + 深渊" },
+];
+let selChar = "Helium", selModel = 0, mTeam = 0, mGear = true, mAnim = "idle", mYaw = 0.42, mPitch = 0.24, mAuto = true;
+glStudioCanvas.onmousedown = e => { mDrag = true; lx = e.clientX; ly = e.clientY; };
+
+function buildModelUI() {
+  const cg = document.getElementById("charGrid");
+  cg.innerHTML = "";
+  M3D.CHAR_CATALOG.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "c-btn" + (c.id === selChar ? " active" : "");
+    b.innerHTML = `<span class="c-dot" style="background:${c.hair}"></span><div><b>${c.id}</b><small>${c.cn}</small></div>`;
+    b.onclick = () => { selChar = c.id; if (SHOWCASE_ITEMS[selModel].kind !== "char") selModel = 0; buildModelUI(); };
+    cg.appendChild(b);
+  });
+
+  const list = document.getElementById("modelList");
+  list.innerHTML = "";
+  SHOWCASE_ITEMS.forEach((it, idx) => {
+    const b = document.createElement("button");
+    b.className = "m-btn" + (idx === selModel ? " active" : "");
+    b.innerHTML = `<b>${it.title}${it.tag ? `<span class="badge-new">${it.tag}</span>` : ""}</b><small>${it.sub}</small>`;
+    b.onclick = () => { selModel = idx; mAnim = it.cls === 1 ? "attack" : "idle"; buildModelUI(); };
+    list.appendChild(b);
+  });
+
+  const item = SHOWCASE_ITEMS[selModel];
+  const info = document.getElementById("modelInfo");
+  if (item.kind === "char") {
+    const ch = M3D.CHAR_MAP[selChar] || M3D.CHAR_CATALOG[0];
+    const cm = M3D.CLASS_META[item.cls];
+    const vox = window.VOX_MODELS?.[selChar];
+    const qCnt = vox ? Object.values(vox.parts).reduce((a, p) => a + p.q.length, 0) : 0;
+    const anims = item.cls === 1
+      ? [["idle","待机 Idle"], ["run","疾跑 Run"], ["attack","长戟挥砍"], ["dash","两段位移 Dash"], ["push","定向推人 Push"], ["frozen","冰冻状态"]]
+      : item.cls === 0 ? [["idle","待机 Idle"], ["run","极速侦察"], ["attack","轻弩射击"], ["build","全息建塔"]]
+      : item.cls === 2 ? [["idle","待机 Idle"], ["run","行军"], ["charge","炎弓蓄力"], ["attack","满蓄射击"]]
+      : [["idle","待机 Idle"], ["run","行军"], ["attack","技能释放"], ["frozen","冰冻状态"]];
+    info.innerHTML = `
+      <div>
+        <h2 style="margin:0;color:${ch.hair}">${ch.id} · ${ch.cn}${ch.tag==='NEW'?'<span class="badge-new">新制</span>':'<span class="badge-reuse">复用建模</span>'}</h2>
+        <small style="color:var(--muted)">当前武装：${cm.cn} (${cm.en}) · ${qCnt} 体素面片</small>
+      </div>
+      <p style="margin:0;line-height:1.55;color:#d2e2fa;font-size:13px">${ch.desc}</p>
+      <p style="margin:0;line-height:1.55;color:#a8c2e6;font-size:12.5px"><b>兵种特性：</b>${cm.desc}</p>
+      <div class="spec-table">
+        <div class="sbox"><small>生命值 HP</small><b>${cm.hp}</b></div>
+        <div class="sbox"><small>基础移速</small><b>${cm.spd} u/s</b></div>
+        <div class="sbox"><small>自身视野</small><b>${cm.vis} 格</b></div>
+        <div class="sbox"><small>阵营武装</small><b style="color:${mTeam===0?'var(--blue)':'var(--red)'}">${mTeam===0?'蓝方':'红方'} · ${mGear?'武装':'素体'}</b></div>
+      </div>
+      <div><small style="color:var(--ice);display:block;margin-bottom:7px">动作状态演示（鼠标可 360° 拖拽审视）</small>
+        <div class="anim-grid" id="animBtns"></div>
+      </div>`;
+    const ab = document.getElementById("animBtns");
+    for (const [ak, al] of anims) {
+      const btn = document.createElement("button");
+      btn.className = "btn" + (mAnim === ak ? " gold" : "");
+      btn.textContent = al;
+      btn.onclick = () => { mAnim = ak; buildModelUI(); };
+      ab.appendChild(btn);
+    }
+  } else {
+    info.innerHTML = `
+      <div><h2 style="margin:0;color:var(--gold)">${item.title}</h2><small style="color:var(--muted)">WebGL2 3D 场景建筑与地形模块</small></div>
+      <p style="margin:0;line-height:1.6;color:#d2e2fa">${item.sub}。支持蓝/红阵营发光材质切换，鼠标拖拽可 360° 审视立体结构与动态光环。</p>`;
+  }
+}
+
+document.getElementById("mTeamBlue").onclick = () => { mTeam = 0; document.getElementById("mTeamBlue").classList.add("on"); document.getElementById("mTeamRed").classList.remove("on"); buildModelUI(); };
+document.getElementById("mTeamRed").onclick  = () => { mTeam = 1; document.getElementById("mTeamRed").classList.add("on"); document.getElementById("mTeamBlue").classList.remove("on"); buildModelUI(); };
+document.getElementById("mGearToggle").onclick = e => { mGear = !mGear; e.target.classList.toggle("on", mGear); e.target.textContent = "兵种武装: " + (mGear ? "开" : "关"); buildModelUI(); };
+document.getElementById("mAutoSpin").onclick   = e => { mAuto = !mAuto; e.target.classList.toggle("on", mAuto); e.target.textContent = "自动旋转: " + (mAuto ? "开" : "关"); };
+
+function renderStudio3D(nowSec, dt) {
+  if (!studioGL.gl) return;
+  if (mAuto && !mDrag) mYaw += dt * 0.45;
+  const item = SHOWCASE_ITEMS[selModel];
+  const isProp = item.kind === "prop";
+  const action=mAnim==="attack"||mAnim==="charge";
+  const dist = isProp ? (item.prop === "watchtower" ? 8.2 : 6.8) : action ? (item.cls===2 ? 7.9 : 5.95) : 4.35;
+  const tgtY = isProp ? (item.prop === "watchtower" ? 1.9 : 1.4) : 0.92;
+
+  const W = glStudioCanvas.width, H = glStudioCanvas.height;
+  const asp = Math.max(0.5, W / Math.max(1, H));
+  const offset=(!isProp&&action&&item.cls===2) ? .79 : 0;
+  const eye = [
+    Math.sin(mYaw) * Math.cos(mPitch) * dist,
+    Math.sin(mPitch) * dist + tgtY,
+    offset + Math.cos(mYaw) * Math.cos(mPitch) * dist
+  ];
+  const vp = M4.mul(M4.persp(0.62, asp, 0.2, 80.0), M4.lookAt(eye, [0, tgtY, offset], [0, 1, 0]));
+  studioGL.beginFrame(vp, eye, [0.55, 0.85, 0.65], [0.06, 0.11, 0.20], [18, 45], [0.06, 0.11, 0.20]);
+
+  // Glowing Studio Pedestal Disc & Ring
+  let pd = M4.translate(M4.ident(), 0, -0.02, 0);
+  pd = M4.scale(pd, isProp ? 2.9 : 1.55, 1.0, isProp ? 2.9 : 1.55);
+  studioGL.draw(studioGL.mDisc, pd, [0.12, 0.22, 0.38, 1.0], 0.08, 0.95);
+  let pr = M4.translate(M4.ident(), 0, 0.01, 0);
+  pr = M4.scale(pr, isProp ? 2.95 : 1.60, 0.8, isProp ? 2.95 : 1.60);
+  const pCol = GL3D.TEAM_RGB[mTeam].glow;
+  studioGL.draw(studioGL.mRing, pr, [pCol[0], pCol[1], pCol[2], 1.0], 0.72, 0.85);
+
+  if (!isProp) {
+    studioGL.drawContestant(selChar, item.cls, mTeam, 0, 0, 0, 0, mAnim, nowSec, 1.65, {
+      withGear: mGear,
+      recast: item.cls === 1 && mAnim === "dash",
+    });
+  } else if (item.prop === "watchtower") {
+    studioGL.drawBuilding(true,mTeam,0,0,0,nowSec,1,-1,0,1,true);
+  } else if (item.prop === "temptower") {
+    studioGL.drawBuilding(false,mTeam,0,0,0,nowSec,1.35,-1,0,1,true);
+  } else {
+    let tm = M4.translate(M4.ident(), 0, 0.75, 0);
+    studioGL.draw(studioGL.mStudioTerrain, tm);
+  }
+}
+
+function resizeAll() {
+  const sw = document.getElementById("stageWrap");
+  if (sw.clientWidth > 0 && sw.clientHeight > 0) {
+    glWorldCanvas.width = sw.clientWidth; glWorldCanvas.height = sw.clientHeight;
+    hudCanvas.width     = sw.clientWidth; hudCanvas.height     = sw.clientHeight;
+  }
+  const mw = document.getElementById("modelCanvasWrap");
+  if (mw.clientWidth > 0 && mw.clientHeight > 0) {
+    glStudioCanvas.width = mw.clientWidth; glStudioCanvas.height = mw.clientHeight;
+  }
+}
+window.addEventListener("resize", resizeAll);
+
+function loop(ts) {
+  const dt = Math.min(0.1, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const nowSec = ts / 1000;
+
+  if (activeTab === "replay" && REPLAY) {
+    if (playing) {
+      // Combat events add intermediate samples. One tick is always 100 ms.
+      const frames=REPLAY.frames;
+      let ticks=dt*10*speed;
+      while(ticks>0){
+        const span=curFrame===frames.length-1 ? Math.max(1,10*tracks[curFrame].tail) : Math.max(1,frames[curFrame+1].t-frames[curFrame].t);
+        const remain=(1-frameFrac)*span;
+        if(ticks<remain){frameFrac+=ticks/span;break;}
+        ticks-=remain;
+        frameFrac=0;
+        curFrame=(curFrame+1)%frames.length;
+      }
+    }
+    renderReplay3D(nowSec, dt, frameFrac*tracks[curFrame].tail);
+  } else if (activeTab === "models") {
+    renderStudio3D(nowSec, dt);
+  }
+  requestAnimationFrame(loop);
+}
+
+resizeAll();
+buildModelUI();
+if (REPLAY) loadReplay(REPLAY);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

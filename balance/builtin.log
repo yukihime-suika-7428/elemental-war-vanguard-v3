@@ -1,0 +1,39 @@
+
+================ C++20 SNAKE-DRAFT BALANCE BENCHMARK (180 full 50v50 games in 31942.3 ms!) ================
+  Balanced_均衡协同    | 40W- 0D-20L | WR= 66.7%
+  Vanguard_近战推崖    | 29W- 0D-31L | WR= 48.3%
+  Melt_冰火融化        | 46W- 0D-14L | WR= 76.7%
+  CounterDraft_动态反选 | 36W- 0D-24L | WR= 60.0%
+  AllMelee_全近战       | 12W- 0D-48L | WR= 20.0%
+  AllRanged_全远程      | 17W- 0D-43L | WR= 28.3%
+
+Head-to-head wins (row beats column, 12 games per pair)
+  Balanced_均衡协同        0   5   7   6  11  11
+  Vanguard_近战推崖        7   0   1   6   8   7
+  Melt_冰火融化            5  11   0   8  12  10
+  CounterDraft_动态反选    6   6   4   0  12   8
+  AllMelee_全近战           1   4   0   0   0   7
+  AllRanged_全远程          1   5   2   4   5   0
+  AllMelee_全近战 vs mixed/counter: 5/48 (10.4%)
+  AllRanged_全远程 vs mixed/counter: 12/48 (25.0%)
+
+--- Extreme-Comp Balance Gate ---
+  Lowest Mixed/Counter WR : 48.3%
+  AllMelee (50M) WR       : 20.0%
+  AllRanged (0M/0S) WR    : 28.3%
+  GATE STATUS             : Both overall scores are below the lowest mixed score.
+
+--- Mechanics Per-Game Averages ---
+  Avg Duration       : 44.2 s (442.2 ticks)
+  Avg Kills/Game     : 79.3 | Cliff Kills: 14.8
+  Avg Reactions/Game : Melt=27.9, Vap=14.6, Freeze=56.3
+  Avg Melee Skills   : Dashes=107.5 (2nd Free=50.4), Pushes=52.2 (Hits=53.7)
+  Avg Towers/Game    : Built=8.0, Destroyed=0.1, NetBreaks=0.5
+  Avg Water Sprayers : Placed=90.7, Hits=185.6
+
+--- Total Damage & Kills by Class (across all 180 games) ---
+  SCOUT   : dmg=134790     kills=769
+  MELEE   : dmg=588575     kills=3540
+  FIRE    : dmg=495970     kills=4506
+  ICE     : dmg=652708     kills=2530
+  WATER   : dmg=547773     kills=2933

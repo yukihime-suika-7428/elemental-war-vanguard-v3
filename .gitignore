@@ -1,0 +1,14 @@
+build/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.mp4
+*.wav
+*.mp3
+*.m4a
+*.zip
+__pycache__/
+replays/

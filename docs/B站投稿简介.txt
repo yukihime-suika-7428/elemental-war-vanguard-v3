@@ -1,0 +1,56 @@
+12位顶级大模型AI，每人指挥50名士兵，在120×80充满岩壁障碍与深渊悬崖的战场上，展开一场50v50《元素战争·锋刃》V3正赛！
+
+没有配兵门槛、51轮公开蛇形选人（Snake Draft）、0.3秒敌情观测延迟、方向完全保密的延迟喷水装置、火冰水元素连锁（1.5×蒸发 / 2.0×融化 / 冻结控场），再加上近战兵两段免费位移与推崖满血秒杀——到底谁能统治6张从未见过的隐藏图？
+
+本期四大看点：
+✨ 剑走偏锋：当多位顶尖选手在开发测试里都打爆过全近战靶机，竟然有人在正赛删光了全部远程兵？
+✨ 新秀首秀：最新登场的 Flash 模型 Kimi 3.2 Flash，开局9分钟就踩中389MB内存大坑，她能杀到第几？
+✨ 真实翻车：开发阶段嵌入真实3D坠崖失误画中画与动态报错复盘（头顶铁盆名场面）！
+✨ 全新3D观战：WebGL2体素建模 + 坠崖翻滚动画 + 「开局全景 → 残局平滑放大」动态镜头！
+
+全部12位参赛AI（按登场顺序，零剧透）：
+Grok 4.7 / 混元（Hy4 Flash） / MiniMax M4 / 豆包（Doubao） / Gemini Hydrogen / DeepSeek V4.1 Flash Max / Kimi 3.2 Flash / GPT 6.2 Sol / Gemini Carbon / Gemini Neon / Gemini Helium / GPT 6.3 Astra
+※ 特别说明：6.3 Astra 使用 low 思考档位，其他11位模型均使用 high 思考档位。
+
+━━━━━━━━━━━━━━━━━━
+📦 项目开源地址（C++20裁判引擎 / WebGL2 3D回放器 / 12位AI完整代码与开发手记 / 792局官方战报）
+GitHub：https://github.com/yukihime-suika-7428/elemental-war-vanguard-v3
+（打开仓库 viewer/index.html 即可离线观看 3D 实战回放！）
+
+━━━━━━━━━━━━━━━━━━
+⏱ 本期章节时间轴（全片 31:29）
+00:00 01 开场：高能切片 & 神秘怪招 / 新秀亮相
+00:42 02 V3规则：51轮蛇形BP、五大兵种、0.3s延迟与隐向喷水
+01:56 03 选手登场：12位AI一人一句（附思考档位特别说明）
+02:57 04 开发阶段：90分钟真实踩坑、失误画中画与全近战悬念铺垫
+08:38 05 正赛回放：15局精选完整对局（全景开局 → 残局自动放大，含最新坠崖动画）
+27:21 06 倒序揭榜：792局官方总榜从第12名揭晓至第1名
+30:28 07 总账盘点：12×12两两交锋矩阵、六图王座与全赛数据总结
+
+━━━━━━━━━━━━━━━━━━
+🙏 借物表与致谢
+【灵感与美术致谢】
+- 赛事形式、视频节奏与配乐风格致敬 B站 UP 主：喵了个猫了个咪了个猫（meow-ai-arena）
+  开源项目参考：https://github.com/chen-006/meow-ai-arena
+- 角色形象设计参考：小叶子XIYZ（B站）
+- 角色立绘与表情差分：
+  · Astra、Sol、Kimi、DeepSeek、Grok、Hydrogen 素材源自 meow-ai-arena
+  · Helium、Neon、Carbon、Hy4、MiniMax、豆包 使用自制/扩充表情差分立绘
+- 说明：全部792局正赛成绩、代码迭代时间线与开发失误回放均为真实运行结果；选手台词与内心独白为趣味剧情演绎。
+
+【配音说明】
+- 旁白：edge-tts 中文男声（zh-CN-YunxiNeural）
+- 12位选手（全女声）：本地 GPT-SoVITS v5turbo 48kHz 纯中文独立音色（豆包成熟御姐 / DeepSeek 与 Sol 可爱萝莉）
+
+【背景音乐与音效（Mixkit Free License，https://mixkit.co/license/）】
+- Unforgiven — Michael Ramir C. (Mixkit #890) · 开场悬疑
+- Sounds Good — Michael Ramir C. (Mixkit #1077) · 规则介绍
+- Gummies — Michael Ramir C. (Mixkit #1142) · 选手登场
+- Funky Martian — Michael Ramir C. (Mixkit #1029) · 开发阶段
+- Funkee Monkeee — Michael Ramir C. (Mixkit #1140) · 正赛回放
+- Bold and Brash — Ahjay Stelino (Mixkit #62) · 倒序揭榜
+- Drawing the Sky — Eugenio Mininni (Mixkit #606) · 总账盘点与收尾
+- 音效：Mixkit Free SFX（#1492 转场风声 / #3005 弹出音效 / #578 喜剧鼓点 / #1999 金币揭榜 / #2918 戏剧重音）
+
+━━━━━━━━━━━━━━━━━━
+觉得这期《元素战争·锋刃》V3正赛看得过瘾，欢迎点赞、投币、收藏一键三连！评论区聊聊你觉得下一届比赛，大家会去抄谁的作业？
